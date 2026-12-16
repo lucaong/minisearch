@@ -167,7 +167,8 @@ export default class SearchableMap<T = any> {
    * found.
    */
   get (key: string): T | undefined {
-    const node = lookup<T>(this._tree, key)
+    if (!key.startsWith(this._prefix)) { return undefined }
+    const node = lookup<T>(this._tree, key.slice(this._prefix.length))
     return node !== undefined ? node.get(LEAF) : undefined
   }
 
@@ -177,7 +178,8 @@ export default class SearchableMap<T = any> {
    * @return True if the key is in the map, false otherwise
    */
   has (key: string): boolean {
-    const node = lookup(this._tree, key)
+    if (!key.startsWith(this._prefix)) { return false }
+    const node = lookup(this._tree, key.slice(this._prefix.length))
     return node !== undefined && node.has(LEAF)
   }
 
