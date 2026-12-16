@@ -245,6 +245,133 @@ describe('SearchableMap', () => {
       const sum = map.atPrefix('sum')
       expect(sum.size).toEqual(strings.filter(string => string.startsWith('sum')).length)
     })
+
+    it('correctly gets and checks keys relative to the prefix', () => {
+      const map = SearchableMap.from([
+        ['unicorn', 1],
+        ['unique', 4],
+        ['hello', 5]
+      ])
+      const uni = map.atPrefix('uni')
+      expect(Array.from(uni.keys()).sort()).toEqual(['unicorn', 'unique'])
+      expect(uni.get('unique')).toBe(4)
+      expect(uni.get('unicorn')).toBe(1)
+      expect(uni.has('unique')).toBe(true)
+      expect(uni.has('unicorn')).toBe(true)
+      expect(uni.get('hello')).toBe(undefined)
+      expect(uni.has('hello')).toBe(false)
+      expect(uni.get('que')).toBe(undefined)
+      expect(uni.has('que')).toBe(false)
+      expect(uni.get('unix')).toBe(undefined)
+      expect(uni.has('unix')).toBe(false)
+      expect(uni.get('uni')).toBe(undefined)
+      expect(uni.has('uni')).toBe(false)
+      expect(map.atPrefix('xyz').get('unicorn')).toBe(undefined)
+      expect(map.atPrefix('xyz').has('unicorn')).toBe(false)
+      expect(map.get('unique')).toBe(4)
+      expect(map.has('unique')).toBe(true)
+    })
+
+    it('does not confuse aliases between absolute and relative keys', () => {
+      const map = SearchableMap.from([
+        ['prefix', 1],
+        ['preprefix', 2]
+      ])
+      const view = map.atPrefix('pre')
+      expect(view.get('prefix')).toBe(1)
+      expect(view.has('prefix')).toBe(true)
+      expect(view.get('preprefix')).toBe(2)
+      expect(view.has('preprefix')).toBe(true)
+      expect(view.get('fix')).toBe(undefined)
+      expect(view.has('fix')).toBe(false)
+      expect(view.get('pre')).toBe(undefined)
+      expect(view.has('pre')).toBe(false)
+    })
+
+    it('gets and checks the prefix itself when it is a stored key', () => {
+      const map = SearchableMap.from([
+        ['pre', 1],
+        ['prefix', 2],
+        ['prevent', 3]
+      ])
+      const view = map.atPrefix('pre')
+      expect(view.get('pre')).toBe(1)
+      expect(view.has('pre')).toBe(true)
+      expect(view.get('prefix')).toBe(2)
+      expect(view.has('prefix')).toBe(true)
+      expect(view.get('prevent')).toBe(3)
+      expect(view.has('prevent')).toBe(true)
+      const pref = map.atPrefix('pre').atPrefix('pref')
+      expect(pref.get('prefix')).toBe(2)
+      expect(pref.has('prefix')).toBe(true)
+      expect(pref.get('pre')).toBe(undefined)
+      expect(pref.has('pre')).toBe(false)
+      expect(pref.get('prevent')).toBe(undefined)
+      expect(pref.has('prevent')).toBe(false)
+    })
+
+    it('works with nested absolute prefixes and compressed branches', () => {
+      const map = SearchableMap.from([
+        ['unicorn', 1],
+        ['unicycle', 2],
+        ['unique', 3],
+        ['universe', 4]
+      ])
+      const uni = map.atPrefix('uni')
+      expect(uni.get('unicorn')).toBe(1)
+      expect(uni.get('unicycle')).toBe(2)
+      expect(uni.has('unicorn')).toBe(true)
+      expect(uni.has('unicycle')).toBe(true)
+      const uniq = uni.atPrefix('unique')
+      expect(uniq.get('unique')).toBe(3)
+      expect(uniq.has('unique')).toBe(true)
+      expect(uniq.get('unicorn')).toBe(undefined)
+      expect(uniq.has('unicorn')).toBe(false)
+      const unic = map.atPrefix('unic')
+      expect(unic.get('unicorn')).toBe(1)
+      expect(unic.has('unicorn')).toBe(true)
+      expect(unic.get('unicycle')).toBe(2)
+      expect(unic.has('unicycle')).toBe(true)
+      const unico = map.atPrefix('unico')
+      expect(unico.get('unicorn')).toBe(1)
+      expect(unico.has('unicorn')).toBe(true)
+      expect(unico.get('unicycle')).toBe(undefined)
+      expect(unico.has('unicycle')).toBe(false)
+      const uniqBranch = map.atPrefix('uniq')
+      expect(uniqBranch.get('unique')).toBe(3)
+      expect(uniqBranch.has('unique')).toBe(true)
+      expect(uniqBranch.get('universe')).toBe(undefined)
+      expect(uniqBranch.has('universe')).toBe(false)
+    })
+
+    it('works with Unicode prefixes', () => {
+      const map = SearchableMap.from([
+        ['café', 1],
+        ['cafés', 2],
+        ['perciò', 3]
+      ])
+      const view = map.atPrefix('café')
+      expect(view.get('café')).toBe(1)
+      expect(view.has('café')).toBe(true)
+      expect(view.get('cafés')).toBe(2)
+      expect(view.has('cafés')).toBe(true)
+      expect(view.get('perciò')).toBe(undefined)
+      expect(view.has('perciò')).toBe(false)
+      expect(view.get('afé')).toBe(undefined)
+      expect(view.has('afé')).toBe(false)
+    })
+
+    it('distinguishes stored undefined values from absent keys', () => {
+      const map = SearchableMap.from([
+        ['unique', undefined],
+        ['unicorn', 1]
+      ])
+      const view = map.atPrefix('uni')
+      expect(view.get('unique')).toBe(undefined)
+      expect(view.has('unique')).toBe(true)
+      expect(view.get('universe')).toBe(undefined)
+      expect(view.has('universe')).toBe(false)
+    })
   })
 
   describe('fuzzyGet', () => {
