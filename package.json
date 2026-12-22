@@ -1,6 +1,6 @@
 {
   "name": "minisearch",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "Tiny but powerful full-text search engine for browser and Node",
   "main": "dist/umd/index.js",
   "module": "dist/es/index.js",

@@ -2,7 +2,7 @@
 
 `MiniSearch` follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## Upcoming
+## v7.3.0
 
   - [fix] Do not count discarded documents (not yet cleaned up from the index)
     as matching documents when scoring, which gave wrong scores and rankings
