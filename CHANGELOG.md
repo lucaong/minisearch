@@ -6,6 +6,9 @@
 
   - [fix] SearchableMap get and has lookup in prefix views now work correctly
     (by [cowdedroyal](https://github.com/cowdedroyal))
+  - [fix] Vacuuming does not throw errors if the index is modified between
+    batches (by [@belomaxorka](https://github.com/belomaxorka))
+  - [fix] Vacuuming does not throw errors if `removeAll()` is called while ongoing
   - Add support for `filter` in subqueries
 
 ## v7.2.0
