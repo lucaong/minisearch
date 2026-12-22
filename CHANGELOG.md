@@ -8,11 +8,12 @@
     as matching documents when scoring, which gave wrong scores and rankings
     for searches following `discard`, `discardAll`, or `replace` (by
     [@OsamaAnsar](https://github.com/OsamaAnsar))
-  - [fix] SearchableMap get and has lookup in prefix views now work correctly
-    (by [cowdedroyal](https://github.com/cowdedroyal))
-  - [fix] Vacuuming does not throw errors if the index is modified between
-    batches (by [@belomaxorka](https://github.com/belomaxorka))
-  - [fix] Vacuuming does not throw errors if `removeAll()` is called while ongoing
+  - [fix] SearchableMap `get` and `has` lookup now work correctly in prefix
+    views (by [cowdedroyal](https://github.com/cowdedroyal))
+  - [fix] Vacuum recovers without errors if the index is modified while ongoing
+    (by [@belomaxorka](https://github.com/belomaxorka))
+  - [fix] Vacuum is cancelled and does not throw errors if `removeAll()` is
+    called while ongoing
   - Add support for `filter` in subqueries
 
 ## v7.2.0
