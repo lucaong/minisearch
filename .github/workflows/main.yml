@@ -50,4 +50,4 @@ jobs:
           COVERALLS_REPO_TOKEN: "${{ secrets.COVERALLS_REPO_TOKEN }}"
           COVERALLS_GIT_BRANCH: "${{ github.ref }}"
           COVERALLS_SERVICE_NAME: GitHub Actions
-        run: npm run coverage && npm run coveralls --verbose < coverage/lcov.info
+        run: npm run coverage && coveralls --verbose < coverage/lcov.info
