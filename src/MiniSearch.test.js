@@ -453,6 +453,24 @@ describe('MiniSearch', () => {
       expect(ms).toEqual(empty)
     })
 
+    it('resets the index and all data if called with no argument, even while vacuuming', () => {
+      const empty = MiniSearch.loadJSON(JSON.stringify(ms), {
+        fields: ['title', 'text']
+      })
+
+      ms.addAll(documents)
+      expect(ms.documentCount).toEqual(3)
+
+      ms.discard(2)
+      ms.discard(3)
+      ms.vacuum({ batchSize: 1 })
+      ms.vacuum({ batchSize: 1 })
+
+      ms.removeAll()
+
+      expect(ms).toEqual(empty)
+    })
+
     it('removes the given documents from the index', () => {
       ms.addAll(documents)
       expect(ms.documentCount).toEqual(3)
@@ -887,6 +905,25 @@ describe('MiniSearch', () => {
       ms.addAll(documents)
       await ms.vacuum({ batchSize: ms.termCount + 1 })
       expect(ms.isVacuuming).toEqual(false)
+    })
+
+    it('does not fail if removeAll is called between batches', async () => {
+      const ms = new MiniSearch({ fields: ['text'], storeFields: ['text'] })
+      const documents = [
+        { id: 1, text: 'Some stuff' },
+        { id: 2, text: 'Some additional stuff' },
+        { id: 3, text: 'Some more additional stuff' }
+      ]
+      ms.addAll(documents)
+
+      ms.discard(1)
+      ms.discard(2)
+
+      const vacuumPromise = ms.vacuum({ batchSize: 1 })
+
+      ms.removeAll()
+
+      await vacuumPromise
     })
   })
 

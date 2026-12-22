@@ -733,6 +733,7 @@ export default class MiniSearch<T = any> {
     this._currentVacuum = null
 
     this._enqueuedVacuum = null
+
     this._enqueuedVacuumConditions = defaultVacuumConditions
 
     this.addFields(this._options.fields)
@@ -901,6 +902,10 @@ export default class MiniSearch<T = any> {
       this._avgFieldLength = []
       this._storedFields = new Map()
       this._nextId = 0
+      this._currentVacuum = null
+      this._enqueuedVacuum = null
+      this._enqueuedVacuumConditions = defaultVacuumConditions
+      this._dirtCount = 0
     }
   }
 
@@ -1097,6 +1102,7 @@ export default class MiniSearch<T = any> {
 
   private async performVacuuming (options: VacuumOptions, conditions?: VacuumConditions): Promise<void> {
     const initialDirtCount = this._dirtCount
+    const indexWhenVacuumStarted = this._index
 
     if (this.vacuumConditionsMet(conditions)) {
       const batchSize = options.batchSize || defaultVacuumOptions.batchSize
@@ -1104,6 +1110,13 @@ export default class MiniSearch<T = any> {
       let i = 1
 
       for (const [term, fieldsData] of this._index) {
+        // If the index changed between batches, removeAll() might have been
+        // called, and we are vacuuming a stale index, so the vacuum is
+        // cancelled
+        if (this._index !== indexWhenVacuumStarted) {
+          return
+        }
+
         for (const [fieldId, fieldIndex] of fieldsData) {
           for (const [shortId] of fieldIndex) {
             if (this._documentIds.has(shortId)) { continue }
