@@ -1918,23 +1918,28 @@ export default class MiniSearch<T = any> {
       const fieldTermFreqs = fieldTermData.get(fieldId)
       if (fieldTermFreqs == null) continue
 
-      // Discarded documents can still be referenced by the index until they are
-      // cleaned up, so they must not be counted among the documents matching
-      // the term: otherwise the IDF would depend on the order of the posting
-      // list.
-      let matchingFields = 0
-      for (const docId of fieldTermFreqs.keys()) {
-        if (this._documentIds.has(docId)) matchingFields += 1
+      // If no document was discarded (dirt count is 0) we can simply use the
+      // size of fieldTermFreq to know how many documents contain the term.
+      // Otherwise we need to check which documents were discarded, and clean up
+      // as needed.
+      let matchingFields
+      if (this._dirtCount === 0) {
+        matchingFields = fieldTermFreqs.size
+      } else {
+        matchingFields = 0
+        for (const docId of fieldTermFreqs.keys()) {
+          if (this._documentIds.has(docId)) {
+            matchingFields += 1
+          } else {
+            this.removeTerm(fieldId, docId, derivedTerm)
+            fieldTermFreqs.delete(docId)
+          }
+        }
       }
 
       const avgFieldLength = this._avgFieldLength[fieldId]
 
       for (const docId of fieldTermFreqs.keys()) {
-        if (!this._documentIds.has(docId)) {
-          this.removeTerm(fieldId, docId, derivedTerm)
-          continue
-        }
-
         const docBoost = boostDocumentFn ? boostDocumentFn(this._documentIds.get(docId), derivedTerm, this._storedFields.get(docId)) : 1
         if (!docBoost) continue
 
