@@ -245,6 +245,75 @@ describe('SearchableMap', () => {
       const sum = map.atPrefix('sum')
       expect(sum.size).toEqual(strings.filter(string => string.startsWith('sum')).length)
     })
+
+    const lookupCases = [
+      {
+        name: 'radix node',
+        entries: [['unicorn', 1], ['universe', 2], ['university', 3], ['unique', 4], ['hello', 5]],
+        paths: [['uni']]
+      },
+      {
+        name: 'compressed edge',
+        entries: [['unicorn', 1], ['universe', 2], ['university', 3], ['unique', 4]],
+        paths: [['univer']]
+      },
+      {
+        name: 'nested absolute prefix',
+        entries: [['unicorn', 1], ['universe', 2], ['university', 3], ['unique', 4]],
+        paths: [['uni', 'univer']]
+      },
+      {
+        name: 'exact prefix leaf and undefined value',
+        entries: [['app', undefined], ['apple', 0], ['application', false], ['appreciate', null], ['apricot', 1]],
+        paths: [['app']]
+      },
+      {
+        name: 'Unicode prefixes',
+        entries: [['树', 1], ['树叶', undefined], ['树枝', null], ['书', 2], ['🍎', false], ['🍎tree', 0], ['🍎treat', 3], ['🍐tree', 4]],
+        paths: [['树'], ['🍎tr'], ['🍎', '🍎tree']]
+      },
+      {
+        name: 'full key and suffix collision',
+        entries: [['prefix', 1], ['preprefix', 2], ['pre', 0], ['else', false]],
+        paths: [['pre']]
+      },
+      {
+        name: 'empty prefix control',
+        entries: [['', undefined], ['foo', 0], ['bar', false]],
+        paths: [['']]
+      },
+      {
+        name: 'missing prefix control',
+        entries: [['unicorn', 1], ['unique', 4], ['hello', 5]],
+        paths: [['missing']]
+      }
+    ]
+
+    describe.each(lookupCases)('prefix view lookups: $name', ({ entries, paths }) => {
+      it.each(['get', 'has'])('%s matches a Map containing the full keys', (method) => {
+        const map = SearchableMap.from(entries)
+        const rootReference = new Map(entries)
+        const keys = [...new Set([
+          ...entries.map(([key]) => key),
+          '', 'corn', 'verse', 'versity', 'que', 'fix', '叶', 'tree', 'missing'
+        ])]
+
+        for (const key of keys) {
+          expect(map[method](key)).toEqual(rootReference[method](key))
+        }
+
+        for (const path of paths) {
+          const view = path.reduce((view, prefix) => view.atPrefix(prefix), map)
+          const prefix = path[path.length - 1]
+          const reference = new Map(entries.filter(([key]) => key.startsWith(prefix)))
+
+          expect([...view.keys()].sort()).toEqual([...reference.keys()].sort())
+          for (const key of keys) {
+            expect(view[method](key)).toEqual(reference[method](key))
+          }
+        }
+      })
+    })
   })
 
   describe('fuzzyGet', () => {

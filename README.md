@@ -59,16 +59,8 @@ build custom solutions, while keeping a small and well tested codebase.
 
 ## Installation
 
-With `npm`:
-
 ```
 npm install minisearch
-```
-
-With `yarn`:
-
-```
-yarn add minisearch
 ```
 
 Then `require` or `import` it in your project:
@@ -91,7 +83,7 @@ Alternatively, if you prefer to use a `<script>` tag, you can require MiniSearch
 In this case, `MiniSearch` will appear as a global variable in your project.
 
 Finally, if you want to manually build the library, clone the repository and run
-`yarn build` (or `yarn build-minified` for a minified version + source maps).
+`npm run build` (or `npm run build-minified` for a minified version + source maps).
 The compiled source will be created in the `dist` folder (UMD, ES6 and ES2015
 module versions are provided).
 
