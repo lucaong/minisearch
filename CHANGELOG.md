@@ -2,6 +2,12 @@
 
 `MiniSearch` follows [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## Upcoming
+
+  - [fix] SearchableMap get and has lookup in prefix views now work correctly
+    (by [cowdedroyal](https://github.com/cowdedroyal))
+  - Add support for `filter` in subqueries
+
 ## v7.2.0
 
   - [fix] Relax the return type of `extractField` to allow non-string values
@@ -35,7 +41,7 @@
 ## v7.0.1
 
   - [fix] Fix type definitions directory in `package.json` (by
-    [@brenoepics](https://github.com/brenoepics)
+    [@brenoepics](https://github.com/brenoepics))
   - [fix] Remove redundant versions of distribution files and simplify build
 
 ## v7.0.0
