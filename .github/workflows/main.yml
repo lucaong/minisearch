@@ -23,13 +23,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 'latest'
-          cache: 'yarn'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: npm ci
 
       - name: Run tests
-        run: yarn test
+        run: npm run test
 
   coverage:
     runs-on: ubuntu-latest
@@ -40,14 +40,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 'latest'
-          cache: 'yarn'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: npm ci
 
       - name: Report coverage
         env:
           COVERALLS_REPO_TOKEN: "${{ secrets.COVERALLS_REPO_TOKEN }}"
           COVERALLS_GIT_BRANCH: "${{ github.ref }}"
           COVERALLS_SERVICE_NAME: GitHub Actions
-        run: yarn coverage && yarn run coveralls --verbose < coverage/lcov.info
+        run: npm run coverage && npm run coveralls --verbose < coverage/lcov.info
