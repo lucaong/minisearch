@@ -4,6 +4,9 @@
 
 ## Upcoming
 
+  - [fix] Do not count discarded documents (not yet cleaned up from the index)
+    as matching documents when scoring, which gave wrong scores and rankings
+    for searches following `discard`, `discardAll`, or `replace`
   - [fix] SearchableMap get and has lookup in prefix views now work correctly
     (by [cowdedroyal](https://github.com/cowdedroyal))
   - [fix] Vacuuming does not throw errors if the index is modified between
