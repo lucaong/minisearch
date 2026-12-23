@@ -33,6 +33,24 @@ describe('MiniSearch', () => {
       expect(ms.documentCount).toEqual(1)
     })
 
+    it('scores documents consistently when another document lacks a field', () => {
+      const withText = { id: 1, text: 'alpha beta' }
+      const withoutText = { id: 2 }
+      const first = new MiniSearch({ fields: ['text'] })
+      const last = new MiniSearch({ fields: ['text'] })
+
+      first.add(withText)
+      const originalScore = first.search('alpha')[0].score
+      first.add(withoutText)
+      last.addAll([withoutText, withText])
+      expect(first.search('alpha')[0].score).toBeCloseTo(last.search('alpha')[0].score)
+
+      first.remove(withoutText)
+      last.discard(withoutText.id)
+      expect(first.search('alpha')[0].score).toBeCloseTo(originalScore)
+      expect(last.search('alpha')[0].score).toBeCloseTo(originalScore)
+    })
+
     it('throws error if the document does not have the ID field', () => {
       const ms = new MiniSearch({ idField: 'foo', fields: ['title', 'text'] })
       expect(() => {

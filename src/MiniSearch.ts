@@ -760,9 +760,7 @@ export default class MiniSearch<T = any> {
 
     for (const field of fields) {
       const fieldValue = extractField(document, field)
-      if (fieldValue == null) continue
-
-      const tokens = tokenize(stringifyField(fieldValue, field), field)
+      const tokens = fieldValue == null ? [] : tokenize(stringifyField(fieldValue, field), field)
       const fieldId = this._fieldIds[field]
 
       const uniqueTerms = new Set(tokens).size
@@ -852,9 +850,7 @@ export default class MiniSearch<T = any> {
 
     for (const field of fields) {
       const fieldValue = extractField(document, field)
-      if (fieldValue == null) continue
-
-      const tokens = tokenize(stringifyField(fieldValue, field), field)
+      const tokens = fieldValue == null ? [] : tokenize(stringifyField(fieldValue, field), field)
       const fieldId = this._fieldIds[field]
 
       const uniqueTerms = new Set(tokens).size
