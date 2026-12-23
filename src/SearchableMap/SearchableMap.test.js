@@ -350,6 +350,68 @@ describe('SearchableMap', () => {
         }
       })
     })
+
+    it.each(lookupCases)('prefix view shares changes with the original map: $name', ({ entries, paths }) => {
+      for (const path of paths) {
+        const map = SearchableMap.from(entries)
+        const view = path.reduce((view, prefix) => view.atPrefix(prefix), map)
+        const prefix = path[path.length - 1]
+        const reference = new Map(entries)
+
+        const expectSameEntries = () => {
+          const expected = [...reference].filter(([key]) => key.startsWith(prefix))
+          expect([...view].sort()).toEqual(expected.sort())
+          expect(view.size).toEqual(expected.length)
+          expect([...map].sort()).toEqual([...reference].sort())
+          expect(map.size).toEqual(reference.size)
+        }
+        expectSameEntries()
+
+        view.set(prefix + 'x', 6).set(prefix + 'y', 7)
+        reference.set(prefix + 'x', 6).set(prefix + 'y', 7)
+        expectSameEntries()
+
+        view.update(prefix + 'x', n => n + 1).update(prefix + 'z', () => 8)
+        reference.set(prefix + 'x', 7).set(prefix + 'z', 8)
+        expectSameEntries()
+
+        expect(view.fetch(prefix + 'z', () => 9)).toEqual(8)
+        expect(view.fetch(prefix + 'w', () => 9)).toEqual(9)
+        reference.set(prefix + 'w', 9)
+        expectSameEntries()
+
+        view.delete(prefix + 'x')
+        map.delete(entries[0][0])
+        reference.delete(prefix + 'x')
+        reference.delete(entries[0][0])
+        expectSameEntries()
+
+        view.clear()
+        reference.forEach((_, key) => { if (key.startsWith(prefix)) reference.delete(key) })
+        expectSameEntries()
+
+        map.set(prefix + 'x', 6)
+        reference.set(prefix + 'x', 6)
+        expectSameEntries()
+
+        map.clear()
+        reference.clear()
+        expectSameEntries()
+      }
+    })
+
+    it('prefix view only takes keys that have its prefix', () => {
+      const map = SearchableMap.from([['unicorn', 1], ['hello', 5]])
+      const uni = map.atPrefix('uni');
+
+      ['corn', 'hello'].forEach(key => {
+        expect(() => uni.set(key, 6)).toThrow('Mismatched prefix')
+        expect(() => uni.update(key, () => 6)).toThrow('Mismatched prefix')
+        expect(() => uni.fetch(key, () => 6)).toThrow('Mismatched prefix')
+        uni.delete(key)
+      })
+      expect([...map].sort()).toEqual([['hello', 5], ['unicorn', 1]])
+    })
   })
 
   describe('fuzzyGet', () => {
@@ -369,6 +431,14 @@ describe('SearchableMap', () => {
 
     it('returns an empty object if no matching entries are found', () => {
       expect(map.fuzzyGet('winter', 1)).toEqual(new Map())
+    })
+
+    it('compares and returns whole keys in a view', () => {
+      const view = map.atPrefix('acq')
+      expect(view.fuzzyGet('acqua', 1)).toEqual(new Map([['acqua', [1, 0]]]))
+      expect(view.fuzzyGet('aqua', 2)).toEqual(new Map([['acqua', [1, 1]]]))
+      expect(view.fuzzyGet('ua', 1)).toEqual(new Map())
+      expect(map.atPrefix('qua').fuzzyGet('aqua', 1)).toEqual(new Map([['qua', [5, 1]]]))
     })
 
     it('returns entries if edit distance is longer than key', () => {
