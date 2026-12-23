@@ -30,6 +30,10 @@ export default class SearchableMap<T = any> {
 
   private _size: number | undefined = undefined
 
+  // In a view, the original map. Both use the same tree, so changing the view
+  // has to reset the size of the map.
+  private _source: SearchableMap<T> | undefined
+
   /**
    * The constructor is normally called without arguments, creating an empty
    * map. In order to create a {@link SearchableMap} from an iterable or from an
@@ -39,9 +43,10 @@ export default class SearchableMap<T = any> {
    * The constructor arguments are for internal use, when creating derived
    * mutable views of a map at a prefix.
    */
-  constructor (tree: RadixTree<T> = new Map(), prefix = '') {
+  constructor (tree: RadixTree<T> = new Map(), prefix = '', source?: SearchableMap<T>) {
     this._tree = tree
     this._prefix = prefix
+    this._source = source
   }
 
   /**
@@ -76,29 +81,19 @@ export default class SearchableMap<T = any> {
   atPrefix (prefix: string): SearchableMap<T> {
     if (!prefix.startsWith(this._prefix)) { throw new Error('Mismatched prefix') }
 
-    const [node, path] = trackDown(this._tree, prefix.slice(this._prefix.length))
-
-    if (node === undefined) {
-      const [parentNode, key] = last(path)
-
-      for (const k of parentNode!.keys()) {
-        if (k !== LEAF && k.startsWith(key)) {
-          const node = new Map()
-          node.set(k.slice(key.length), parentNode!.get(k)!)
-          return new SearchableMap(node, prefix)
-        }
-      }
-    }
-
-    return new SearchableMap<T>(node, prefix)
+    return new SearchableMap<T>(this._tree, prefix, this._source || this)
   }
 
   /**
    * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/clear
    */
   clear (): void {
-    this._size = undefined
-    this._tree.clear()
+    if (this._prefix) {
+      for (const key of this.keys()) { this.delete(key) }
+    } else {
+      this.resetSize()
+      this._tree.clear()
+    }
   }
 
   /**
@@ -106,7 +101,8 @@ export default class SearchableMap<T = any> {
    * @param key  Key to delete
    */
   delete (key: string): void {
-    this._size = undefined
+    if (this._prefix && !key.startsWith(this._prefix)) { return }
+    this.resetSize()
     return remove(this._tree, key)
   }
 
@@ -157,7 +153,13 @@ export default class SearchableMap<T = any> {
    * @return A Map of the matching keys to their value and edit distance
    */
   fuzzyGet (key: string, maxEditDistance: number): FuzzyResults<T> {
-    return fuzzySearch<T>(this._tree, key, maxEditDistance)
+    const results = fuzzySearch<T>(this._tree, key, maxEditDistance)
+    if (this._prefix) {
+      for (const match of results.keys()) {
+        if (!match.startsWith(this._prefix)) { results.delete(match) }
+      }
+    }
+    return results
   }
 
   /**
@@ -167,10 +169,7 @@ export default class SearchableMap<T = any> {
    * found.
    */
   get (key: string): T | undefined {
-    if (this._prefix) {
-      if (!key.startsWith(this._prefix)) { return undefined }
-      key = key.slice(this._prefix.length)
-    }
+    if (this._prefix && !key.startsWith(this._prefix)) { return undefined }
     const node = lookup<T>(this._tree, key)
     return node !== undefined ? node.get(LEAF) : undefined
   }
@@ -181,10 +180,7 @@ export default class SearchableMap<T = any> {
    * @return True if the key is in the map, false otherwise
    */
   has (key: string): boolean {
-    if (this._prefix) {
-      if (!key.startsWith(this._prefix)) { return false }
-      key = key.slice(this._prefix.length)
-    }
+    if (this._prefix && !key.startsWith(this._prefix)) { return false }
     const node = lookup(this._tree, key)
     return node !== undefined && node.has(LEAF)
   }
@@ -204,8 +200,8 @@ export default class SearchableMap<T = any> {
    * @return The {@link SearchableMap} itself, to allow chaining
    */
   set (key: string, value: T): SearchableMap<T> {
-    if (typeof key !== 'string') { throw new Error('key must be a string') }
-    this._size = undefined
+    this.checkKey(key)
+    this.resetSize()
     const node = createPath(this._tree, key)
     node.set(LEAF, value)
     return this
@@ -215,7 +211,8 @@ export default class SearchableMap<T = any> {
    * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/size
    */
   get size (): number {
-    if (this._size) { return this._size }
+    // The size of a view is not cached, because the original map can change it
+    if (this._size && this._source === undefined) { return this._size }
     /** @ignore */
     this._size = 0
 
@@ -246,8 +243,8 @@ export default class SearchableMap<T = any> {
    * @return The {@link SearchableMap} itself, to allow chaining
    */
   update (key: string, fn: (value: T | undefined) => T): SearchableMap<T> {
-    if (typeof key !== 'string') { throw new Error('key must be a string') }
-    this._size = undefined
+    this.checkKey(key)
+    this.resetSize()
     const node = createPath(this._tree, key)
     node.set(LEAF, fn(node.get(LEAF)))
     return this
@@ -270,8 +267,8 @@ export default class SearchableMap<T = any> {
    * @return The existing or new value at the given key
    */
   fetch (key: string, initial: () => T): T {
-    if (typeof key !== 'string') { throw new Error('key must be a string') }
-    this._size = undefined
+    this.checkKey(key)
+    this.resetSize()
     const node = createPath(this._tree, key)
 
     let value = node.get(LEAF)
@@ -295,6 +292,15 @@ export default class SearchableMap<T = any> {
    */
   [Symbol.iterator] () {
     return this.entries()
+  }
+
+  private checkKey (key: string): void {
+    if (typeof key !== 'string') { throw new Error('key must be a string') }
+    if (this._prefix && !key.startsWith(this._prefix)) { throw new Error('Mismatched prefix') }
+  }
+
+  private resetSize (): void {
+    (this._source || this)._size = undefined
   }
 
   /**

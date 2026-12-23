@@ -40,7 +40,7 @@ class TreeIterator<T, K extends Kind<T>> implements Iterator<Result<T, K>> {
   _path: IteratorPath<T>
 
   constructor (set: IterableSet<T>, type: K) {
-    const node = set._tree
+    const node = findSubtree(set._tree, set._prefix) || new Map()
     const keys = Array.from(node.keys())
     this.set = set
     this._type = type
@@ -115,17 +115,17 @@ const last = <T>(array: T[]): T | undefined => {
   return array[array.length - 1]
 }
 
-// Finds the subtree at the given key of a node that has no edge for that key
-// anymore, because the edge was split (e.g. by setting another key sharing a
-// prefix with it) or merged with the one below (e.g. by deleting a key).
+// Finds the subtree at the given key of a node, even if no edge ends there: it
+// can be the prefix of a view, or the key of an edge that was split (e.g. by
+// setting another key sharing a prefix with it) or merged with the one below
+// (e.g. by deleting a key).
 const findSubtree = <T>(node: RadixTree<T>, key: string): RadixTree<T> | undefined => {
+  if (key.length === 0) { return node }
+
   for (const k of node.keys()) {
     if (k === LEAF) { continue }
 
-    if (key.startsWith(k)) {
-      const child = node.get(k)!
-      return key.length === k.length ? child : findSubtree(child, key.slice(k.length))
-    }
+    if (key.startsWith(k)) { return findSubtree(node.get(k)!, key.slice(k.length)) }
 
     if (k.startsWith(key)) {
       const subtree = new Map() as RadixTree<T>
