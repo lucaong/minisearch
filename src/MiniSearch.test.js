@@ -1646,6 +1646,22 @@ describe('MiniSearch', () => {
         ])
       })
 
+      it('reports the matched terms once and in the order they matched, even if they are numbers', () => {
+        const ms = new MiniSearch({ fields: ['title'] })
+        ms.add({ id: 1, title: 'Lesson 15: class constructor' })
+
+        for (const combineWith of ['AND', 'OR']) {
+          const [{ terms }] = ms.search('class clas 15 1 constructor', { prefix: true, combineWith })
+          expect(terms).toEqual(['class', '15', 'constructor'])
+        }
+      })
+
+      it('does not let the filter of a subquery change the matched terms', () => {
+        const filter = ({ terms }) => terms.reverse().includes('vita')
+        const [{ terms }] = ms.search({ queries: [{ filter, queries: ['vita nova'] }, 'libro'] })
+        expect(terms).toEqual(['vita', 'nova', 'libro'])
+      })
+
       it('reports correct info when combining terms with AND', () => {
         const results = ms.search('vita nova', { combineWith: 'AND' })
         expect(results.map(({ match }) => match)).toEqual([
@@ -2036,6 +2052,18 @@ e forse del mio dir poco ti cale`
     it('respects the order of the terms in the query', () => {
       const results = ms.autoSuggest('nostra vi')
       expect(results.map(({ suggestion }) => suggestion)).toEqual(['nostra vita'])
+    })
+
+    it('respects the order of the terms in the query when some of them are numbers', () => {
+      const ms = new MiniSearch({ fields: ['title'] })
+      ms.add({ id: 1, title: 'iPhone 15 Pro' })
+
+      const andResults = ms.autoSuggest('iphone 15 pr')
+      expect(andResults[0].suggestion).toEqual('iphone 15 pro')
+      expect(andResults[0].terms).toEqual(['iphone', '15', 'pro'])
+
+      const orResults = ms.autoSuggest('iphone 15 pr', { combineWith: 'OR' })
+      expect(orResults[0].suggestion).toEqual('iphone 15 pro')
     })
 
     it('returns empty suggestions for terms that are not in the index', () => {

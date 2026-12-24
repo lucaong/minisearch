@@ -548,6 +548,10 @@ interface RawResultValue {
   // they were present. This object will be provided as part of the final search
   // results.
   match: MatchInfo,
+
+  // Keys of `match`, in the order they matched. The key order of an object
+  // cannot be relied upon, as it always puts integer-like keys first.
+  matchedTerms: string[],
 }
 
 type RawResult = Map<number, RawResultValue>
@@ -1822,7 +1826,8 @@ export default class MiniSearch<T = any> {
       results.set(shortId, {
         score,
         terms: [],
-        match: {}
+        match: {},
+        matchedTerms: []
       })
     }
 
@@ -1964,12 +1969,14 @@ export default class MiniSearch<T = any> {
             match.push(field)
           } else {
             result.match[derivedTerm] = [field]
+            result.matchedTerms.push(derivedTerm)
           }
         } else {
           results.set(docId, {
             score: weightedScore,
             terms: [sourceTerm],
-            match: { [derivedTerm]: [field] }
+            match: { [derivedTerm]: [field] },
+            matchedTerms: [derivedTerm]
           })
         }
       }
@@ -1981,7 +1988,7 @@ export default class MiniSearch<T = any> {
   /**
    * @ignore
    */
-  private makeResult (docId: number, { score, terms, match }: RawResultValue): SearchResult {
+  private makeResult (docId: number, { score, terms, match, matchedTerms }: RawResultValue): SearchResult {
     // terms are the matched query terms, which will be returned to the user
     // as queryTerms. The quality is calculated based on them, as opposed to
     // the matched terms in the document (which can be different due to
@@ -1991,7 +1998,7 @@ export default class MiniSearch<T = any> {
     const result: SearchResult = {
       id: this._documentIds.get(docId),
       score: score * quality,
-      terms: Object.keys(match),
+      terms: matchedTerms.slice(),
       queryTerms: terms,
       match
     }
@@ -2134,8 +2141,9 @@ const combinators: Record<LowercaseCombinationOperator, CombinatorFunction> = {
       if (existing == null) {
         a.set(docId, b.get(docId)!)
       } else {
-        const { score, terms, match } = b.get(docId)!
+        const { score, terms, match, matchedTerms } = b.get(docId)!
         existing.score = existing.score + score
+        assignNewMatchedTerms(existing, matchedTerms)
         existing.match = Object.assign(existing.match, match)
         assignUniqueTerms(existing.terms, terms)
       }
@@ -2150,12 +2158,14 @@ const combinators: Record<LowercaseCombinationOperator, CombinatorFunction> = {
       const existing = a.get(docId)
       if (existing == null) continue
 
-      const { score, terms, match } = b.get(docId)!
+      const { score, terms, match, matchedTerms } = b.get(docId)!
       assignUniqueTerms(existing.terms, terms)
+      assignNewMatchedTerms(existing, matchedTerms)
       combined.set(docId, {
         score: existing.score + score,
         terms: existing.terms,
-        match: Object.assign(existing.match, match)
+        match: Object.assign(existing.match, match),
+        matchedTerms: existing.matchedTerms
       })
     }
 
@@ -2281,6 +2291,13 @@ const assignUniqueTerms = (target: string[], source: readonly string[]): void =>
   for (const term of source) {
     // Avoid adding duplicate terms.
     if (!target.includes(term)) target.push(term)
+  }
+}
+
+// Call it before merging the matches, as it looks up the known terms in `match`
+const assignNewMatchedTerms = ({ match, matchedTerms }: RawResultValue, source: readonly string[]): void => {
+  for (const term of source) {
+    if (getOwnProperty(match, term) == null) matchedTerms.push(term)
   }
 }
 
