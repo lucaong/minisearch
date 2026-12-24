@@ -627,8 +627,13 @@ export default class MiniSearch<T = any> {
   /**
    * The special wildcard symbol that can be passed to {@link MiniSearch#search}
    * to match all documents
+   *
+   * It is registered in the global symbol registry, so that it is recognized
+   * even when it comes from a different copy of the library (for example,
+   * when the application bundles MiniSearch twice, or loads it in separate
+   * Node.js and edge runtimes).
    */
-  static readonly wildcard: unique symbol = Symbol('*')
+  static readonly wildcard: unique symbol = Symbol.for('minisearch.wildcard') as never
 
   /**
    * @param options  Configuration options
