@@ -628,7 +628,8 @@ export default class MiniSearch<T = any> {
    * The special wildcard symbol that can be passed to {@link MiniSearch#search}
    * to match all documents
    */
-  static readonly wildcard: unique symbol = Symbol('*')
+  // Share the wildcard across copies of the library (e.g. ESM and CommonJS).
+  static readonly wildcard: unique symbol = Symbol.for('minisearch.wildcard')
 
   /**
    * @param options  Configuration options
