@@ -1618,6 +1618,27 @@ describe('MiniSearch', () => {
 
         expect(results.length).toEqual(reference.length)
       })
+
+      it('uses the search options given to the constructor as default', () => {
+        const ms = new MiniSearch({
+          fields: ['title', 'text'],
+          searchOptions: { combineWith: 'AND' }
+        })
+        ms.addAll([
+          { id: 1, title: 'zen', text: 'motorcycle' },
+          { id: 2, title: 'zen', text: 'archery' },
+          { id: 3, title: 'art', text: 'motorcycle' }
+        ])
+        const ids = (...args) => ms.search(...args).map(({ id }) => id).sort()
+
+        expect(ids({ queries: ['zen', 'motorcycle'] })).toEqual([1])
+        expect(ids({ queries: ['zen', { queries: ['motorcycle', 'archery'] }] })).toEqual([])
+
+        // The default can still be overridden in the tree or in the second argument
+        expect(ids({ queries: ['zen', { combineWith: 'OR', queries: ['motorcycle', 'archery'] }] })).toEqual([1, 2])
+        expect(ids({ combineWith: 'OR', queries: ['zen', 'motorcycle'] })).toEqual([1, 2, 3])
+        expect(ids({ queries: ['zen', 'motorcycle'] }, { combineWith: 'OR' })).toEqual([1, 2, 3])
+      })
     })
 
     describe('match data', () => {
