@@ -1715,7 +1715,7 @@ export default class MiniSearch<T = any> {
     }
 
     if (typeof query !== 'string') {
-      const options = { ...searchOptions, filter: undefined, ...query, queries: undefined }
+      const options = { ...this._options.searchOptions, ...searchOptions, filter: undefined, ...query, queries: undefined }
       const results = query.queries.map((subquery) => this.executeQuery(subquery, options))
       const combined = this.combineResults(results, options.combineWith)
 
