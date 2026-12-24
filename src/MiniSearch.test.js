@@ -1520,6 +1520,17 @@ describe('MiniSearch', () => {
       expect(results.map(({ id }) => id)).toEqual([3, 1])
     })
 
+    it('recognizes the wildcard symbol from a different copy of the library', () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      ms.addAll([{ id: 1, text: 'something' }, { id: 2, text: 'else' }])
+
+      // A second copy of MiniSearch (e.g. bundled twice, or loaded in a
+      // separate runtime) exports the same registered symbol
+      const wildcardFromOtherCopy = Symbol.for('minisearch.wildcard')
+      expect(wildcardFromOtherCopy).toBe(MiniSearch.wildcard)
+      expect(ms.search(wildcardFromOtherCopy).map(({ id }) => id)).toEqual([1, 2])
+    })
+
     describe('when passing a query tree', () => {
       it('searches according to the given combination', () => {
         const results = ms.search({
