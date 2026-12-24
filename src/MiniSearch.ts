@@ -1931,6 +1931,8 @@ export default class MiniSearch<T = any> {
           if (this._documentIds.has(docId)) {
             matchingFields += 1
           } else {
+            // removeTerm only removes one occurrence of the term
+            fieldTermFreqs.set(docId, 1)
             this.removeTerm(fieldId, docId, derivedTerm)
             fieldTermFreqs.delete(docId)
           }

@@ -568,6 +568,18 @@ describe('MiniSearch', () => {
       expect(ms.search('newer').map((doc) => doc.id)).toEqual([1])
     })
 
+    it('cleans up terms occurring more than once in the discarded document when they are searched', async () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      ms.add({ id: 1, text: 'really really good' })
+
+      ms.discard(1)
+      ms.search('really')
+      expect(ms.termCount).toEqual(1)
+
+      await ms.vacuum()
+      expect(ms.termCount).toEqual(0)
+    })
+
     it('leaves the index in the same state as removal when all terms are searched at least once', () => {
       const ms = new MiniSearch({ fields: ['text'], storeFields: ['text'] })
       const document = { id: 1, text: 'Some stuff' }
