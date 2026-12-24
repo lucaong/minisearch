@@ -1494,6 +1494,18 @@ describe('MiniSearch', () => {
       expect(other.search('very')).toEqual(ms.search('very', { bm25: { k: 1, b: 0.7, d: 0.5 } }))
     })
 
+    it('recognizes the wildcard from a separately loaded copy of MiniSearch', () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      ms.addAll([{ id: 1, text: 'red' }, { id: 2, text: 'blue' }])
+
+      jest.isolateModules(() => {
+        const OtherMiniSearch = require('./MiniSearch').default
+        expect(OtherMiniSearch).not.toBe(MiniSearch)
+        const results = ms.search(OtherMiniSearch.wildcard, { filter: ({ id }) => id === 2 })
+        expect(results.map(({ id }) => id)).toEqual([2])
+      })
+    })
+
     it('allows searching for the special value `MiniSearch.wildcard` to match all terms', () => {
       const ms = new MiniSearch({ fields: ['text'], storeFields: ['cool'] })
       const documents = [
