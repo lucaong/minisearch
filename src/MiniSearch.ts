@@ -1749,7 +1749,7 @@ export default class MiniSearch<T = any> {
     const options: SearchOptionsWithDefaults = { ...this._options.searchOptions, ...searchOptions }
 
     const boosts = (options.fields || this._options.fields).reduce((boosts, field) =>
-      ({ ...boosts, [field]: getOwnProperty(options.boost, field) || 1 }), {})
+      ({ ...boosts, [field]: getOwnProperty(options.boost, field) ?? 1 }), {})
 
     const {
       boostDocument,
