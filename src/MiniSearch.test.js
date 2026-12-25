@@ -1247,6 +1247,20 @@ describe('MiniSearch', () => {
       expect(results[0].score).toBeGreaterThan(results[1].score)
     })
 
+    it('honours a field boost of 0', () => {
+      const index = new MiniSearch({ fields: ['title', 'text'] })
+      index.addAll([
+        { id: 1, title: 'hello', text: 'world' },
+        { id: 2, title: 'world', text: 'hello' }
+      ])
+
+      const results = index.search('hello', { boost: { title: 0 } })
+
+      expect(results.map(({ id }) => id)).toEqual([2, 1])
+      expect(results[0].score).toBeGreaterThan(0)
+      expect(results[1].score).toEqual(0)
+    })
+
     it('computes a meaningful score when fields are named liked default properties of object', () => {
       const ms = new MiniSearch({ fields: ['constructor'] })
       ms.add({ id: 1, constructor: 'something' })
