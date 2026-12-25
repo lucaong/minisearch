@@ -1659,6 +1659,20 @@ describe('MiniSearch', () => {
         ])
       })
 
+      it('merges matched fields when combining subqueries restricted to different fields', () => {
+        for (const combineWith of ['OR', 'AND']) {
+          const results = ms.search({
+            combineWith,
+            queries: [
+              { fields: ['title'], queries: ['vita'] },
+              { fields: ['text'], queries: ['vita'] }
+            ]
+          })
+          const result = results.find(({ id }) => id === 3)
+          expect(result.match).toEqual({ vita: ['title', 'text'] })
+        }
+      })
+
       it('reports correct info for fuzzy and prefix queries', () => {
         const results = ms.search('vi nuova', { fuzzy: 0.2, prefix: true })
         expect(results.map(({ match }) => match)).toEqual([
