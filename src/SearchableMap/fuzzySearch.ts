@@ -6,6 +6,8 @@ export type FuzzyResult<T> = [T, number]
 
 export type FuzzyResults<T> = Map<string, FuzzyResult<T>>
 
+type DistanceMatrix = Uint8Array | Uint16Array | Uint32Array
+
 /**
  * @ignore
  */
@@ -13,14 +15,21 @@ export const fuzzySearch = <T = any>(node: RadixTree<T>, query: string, maxDista
   const results: FuzzyResults<T> = new Map()
   if (query === undefined) return results
 
+  maxDistance = Math.floor(maxDistance)
+  if (!(maxDistance >= 0)) return results
+
   // Number of columns in the Levenshtein matrix.
   const n = query.length + 1
 
-  // Matching terms can never be longer than N + maxDistance.
+  // Matching terms can never be longer than query.length + maxDistance.
   const m = n + maxDistance
 
+  // Choose an unsigned typed array wide enough to hold all matrix values up to
+  // m without overflowing.
+  const MatrixArray = m <= 0xff ? Uint8Array : (m <= 0xffff ? Uint16Array : Uint32Array)
+
   // Fill first matrix row and column with numbers: 0 1 2 3 ...
-  const matrix = new Uint8Array(m * n).fill(maxDistance + 1)
+  const matrix = new MatrixArray(m * n).fill(maxDistance + 1)
   for (let j = 0; j < n; ++j) matrix[j] = j
   for (let i = 1; i < m; ++i) matrix[i * n] = i
 
@@ -32,6 +41,7 @@ export const fuzzySearch = <T = any>(node: RadixTree<T>, query: string, maxDista
     matrix,
     1,
     n,
+    m,
     ''
   )
 
@@ -58,9 +68,10 @@ const recurse = <T = any>(
   query: string,
   maxDistance: number,
   results: FuzzyResults<T>,
-  matrix: Uint8Array,
+  matrix: DistanceMatrix,
   m: number,
   n: number,
+  maxRows: number,
   prefix: string
 ): void => {
   const offset = m * n
@@ -74,6 +85,12 @@ const recurse = <T = any>(
         results.set(prefix, [node.get(key)!, distance])
       }
     } else {
+      // Skip edges whose target prefix exceeds query.length + maxDistance
+      // (maxRows - 1); neither this node nor any descendant can match.
+      if (m + key.length > maxRows) {
+        continue key
+      }
+
       // Iterate over all characters in the key. Update the Levenshtein matrix
       // and check if the minimum distance in the last row is still within the
       // maximum edit distance. If it is, we can recurse over all child nodes.
@@ -121,6 +138,7 @@ const recurse = <T = any>(
         matrix,
         i,
         n,
+        maxRows,
         prefix + key
       )
     }

@@ -375,6 +375,81 @@ describe('SearchableMap', () => {
       const map = SearchableMap.from([['x', 1], [' x', 2]])
       expect(Array.from(map.fuzzyGet('x', 2).values())).toEqual([[1, 0], [2, 1]])
     })
+
+    it('handles queries of length >= 256 without Uint8Array overflow', () => {
+      const query = 'a'.repeat(256)
+      const map = SearchableMap.from([
+        ['', 0],
+        ['a'.repeat(254), 1],
+        ['a'.repeat(255), 2],
+        [query, 3],
+        ['a'.repeat(255) + 'b', 4],
+        [query + 'b', 5],
+        [query + 'bb', 6]
+      ])
+
+      expect(map.fuzzyGet(query, 1)).toEqual(new Map([
+        ['a'.repeat(255), [2, 1]],
+        [query, [3, 0]],
+        ['a'.repeat(255) + 'b', [4, 1]],
+        [query + 'b', [5, 1]]
+      ]))
+    })
+
+    it('handles maxEditDistance >= 255 without Uint8Array overflow', () => {
+      const map = SearchableMap.from([
+        ['hello', 1],
+        ['x'.repeat(255), 2],
+        ['x'.repeat(260), 3]
+      ])
+
+      expect(map.fuzzyGet('hello', 255)).toEqual(new Map([
+        ['hello', [1, 0]],
+        ['x'.repeat(255), [2, 255]]
+      ]))
+
+      const largeMap = SearchableMap.from([['', 1], ['abc', 2]])
+      expect(largeMap.fuzzyGet('', 65536)).toEqual(new Map([
+        ['', [1, 0]],
+        ['abc', [2, 3]]
+      ]))
+    })
+
+    it('handles non-integer, negative, and NaN maxEditDistance', () => {
+      expect(map.fuzzyGet('acqua', 1.5)).toEqual(map.fuzzyGet('acqua', 1))
+      expect(map.fuzzyGet('acqua', -1)).toEqual(new Map())
+      expect(map.fuzzyGet('acqua', NaN)).toEqual(new Map())
+    })
+
+    it('prunes radix subtrees longer than query.length + maxEditDistance', () => {
+      const deepMap = new SearchableMap()
+      deepMap.set('cat', 1)
+      deepMap.set('cate', 2)
+      for (let i = 0; i < 50; i++) {
+        deepMap.set(`caterpillar${String(i).padStart(3, '0')}`, i + 10)
+      }
+
+      let visitedChildNodes = 0
+      const instrument = (node, depth = 0) => {
+        const origKeys = node.keys.bind(node)
+        node.keys = () => {
+          if (depth >= 2) visitedChildNodes += 1
+          return origKeys()
+        }
+        for (const [k, v] of node.entries()) {
+          if (k !== '') instrument(v, depth + 1)
+        }
+      }
+      instrument(deepMap._tree)
+
+      expect(deepMap.fuzzyGet('cat', 1)).toEqual(new Map([
+        ['cat', [1, 0]],
+        ['cate', [2, 1]]
+      ]))
+      // Only the "cate" node is at depth 2 within max length 4; none of the
+      // "caterpillar*" descendants beyond length 4 should be visited.
+      expect(visitedChildNodes).toBe(1)
+    })
   })
 
   describe('with generated test data', () => {
