@@ -2136,7 +2136,7 @@ const combinators: Record<LowercaseCombinationOperator, CombinatorFunction> = {
       } else {
         const { score, terms, match } = b.get(docId)!
         existing.score = existing.score + score
-        existing.match = Object.assign(existing.match, match)
+        mergeMatchData(existing.match, match)
         assignUniqueTerms(existing.terms, terms)
       }
     }
@@ -2155,7 +2155,7 @@ const combinators: Record<LowercaseCombinationOperator, CombinatorFunction> = {
       combined.set(docId, {
         score: existing.score + score,
         terms: existing.terms,
-        match: Object.assign(existing.match, match)
+        match: mergeMatchData(existing.match, match)
       })
     }
 
@@ -2282,6 +2282,21 @@ const assignUniqueTerms = (target: string[], source: readonly string[]): void =>
     // Avoid adding duplicate terms.
     if (!target.includes(term)) target.push(term)
   }
+}
+
+const mergeMatchData = (
+  target: { [term: string]: string[] },
+  source: { [term: string]: string[] }
+): { [term: string]: string[] } => {
+  for (const term of Object.keys(source)) {
+    const fields = getOwnProperty(target, term)
+    if (fields) {
+      assignUniqueTerms(fields, source[term])
+    } else {
+      target[term] = [...source[term]]
+    }
+  }
+  return target
 }
 
 type Scored = { score: number }
