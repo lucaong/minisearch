@@ -1110,13 +1110,6 @@ export default class MiniSearch<T = any> {
       let i = 1
 
       for (const [term, fieldsData] of this._index) {
-        // If the index changed between batches, removeAll() might have been
-        // called, and we are vacuuming a stale index, so the vacuum is
-        // cancelled
-        if (this._index !== indexWhenVacuumStarted) {
-          return
-        }
-
         for (const [fieldId, fieldIndex] of fieldsData) {
           for (const [shortId] of fieldIndex) {
             if (this._documentIds.has(shortId)) { continue }
@@ -1135,6 +1128,13 @@ export default class MiniSearch<T = any> {
 
         if (i % batchSize === 0) {
           await new Promise((resolve) => setTimeout(resolve, batchWait))
+
+          // If the index changed while waiting, removeAll() might have been
+          // called, and we are vacuuming a stale index, so the vacuum is
+          // cancelled. This must also be checked after the last batch.
+          if (this._index !== indexWhenVacuumStarted) {
+            return
+          }
         }
 
         i += 1
