@@ -1009,6 +1009,26 @@ describe('MiniSearch', () => {
       expect(ms.isVacuuming).toEqual(false)
     })
 
+    it('leaves the new index untouched if removeAll is called after the last batch', async () => {
+      const ms = new MiniSearch({ fields: ['text'], autoVacuum: false })
+      ms.addAll([{ id: 1, text: 'foo' }, { id: 2, text: 'bar' }])
+      ms.discard(1)
+
+      // All terms fit in one batch, so vacuuming has only the final wait left
+      const vacuumPromise = ms.vacuum({ batchSize: ms.termCount })
+
+      ms.removeAll()
+      await vacuumPromise
+
+      expect(ms.dirtCount).toEqual(0)
+
+      ms.addAll([{ id: 1, text: 'foo' }, { id: 2, text: 'foo' }])
+      ms.discard(1)
+
+      expect(ms.dirtCount).toEqual(1)
+      expect(ms.search('foo').map(({ id }) => id)).toEqual([2])
+    })
+
     it('does not fail if removeAll is called between batches', async () => {
       const ms = new MiniSearch({ fields: ['text'], storeFields: ['text'] })
       const documents = [
