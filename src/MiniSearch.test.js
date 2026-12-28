@@ -1520,6 +1520,20 @@ describe('MiniSearch', () => {
       expect(results.map(({ id }) => id)).toEqual([3, 1])
     })
 
+    it('skips documents with a falsy boostDocument in wildcard search', () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      ms.addAll([
+        { id: 1, text: 'note' },
+        { id: 2, text: 'note' },
+        { id: 3, text: 'note' },
+        { id: 4, text: 'note' }
+      ])
+      const boosts = { 1: 3, 2: undefined, 3: 9, 4: 0 }
+      const results = ms.search(MiniSearch.wildcard, { boostDocument: (id) => boosts[id] })
+      expect(results.map(({ id }) => id)).toEqual([3, 1])
+      expect(results.map(({ score }) => score)).toEqual([9, 3])
+    })
+
     describe('when passing a query tree', () => {
       it('searches according to the given combination', () => {
         const results = ms.search({

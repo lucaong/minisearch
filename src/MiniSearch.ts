@@ -1819,6 +1819,7 @@ export default class MiniSearch<T = any> {
 
     for (const [shortId, id] of this._documentIds) {
       const score = options.boostDocument ? options.boostDocument(id, '', this._storedFields.get(shortId)) : 1
+      if (!score) continue
       results.set(shortId, {
         score,
         terms: [],
