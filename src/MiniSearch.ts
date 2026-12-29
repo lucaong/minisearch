@@ -1699,7 +1699,7 @@ export default class MiniSearch<T = any> {
     miniSearch._nextId = nextId
     miniSearch._idToShortId = new Map<any, number>()
     miniSearch._fieldIds = fieldIds
-    miniSearch._avgFieldLength = averageFieldLength
+    miniSearch._avgFieldLength = averageFieldLength.slice()
     miniSearch._dirtCount = dirtCount || 0
     miniSearch._index = new SearchableMap()
 
@@ -1887,7 +1887,7 @@ export default class MiniSearch<T = any> {
       documentIds: Object.fromEntries(this._documentIds),
       fieldIds: this._fieldIds,
       fieldLength: Object.fromEntries(this._fieldLength),
-      averageFieldLength: this._avgFieldLength,
+      averageFieldLength: this._avgFieldLength.slice(),
       storedFields: Object.fromEntries(this._storedFields),
       dirtCount: this._dirtCount,
       index,
