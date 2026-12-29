@@ -2113,6 +2113,33 @@ e forse del mio dir poco ti cale`
       expect(original).toEqual(final)
     })
 
+    it('preserves scores in a toJSON snapshot when the original index changes', () => {
+      const options = { fields: ['text'] }
+      const ms = new MiniSearch(options)
+      ms.addAll(documents)
+      const snapshot = ms.toJSON()
+      const expected = ms.search('vita')
+
+      ms.discard(3)
+
+      const restored = MiniSearch.loadJSON(JSON.stringify(snapshot), options)
+      expect(restored.search('vita')).toEqual(expected)
+    })
+
+    it('keeps scores independent when loading the same object twice', async () => {
+      const options = { fields: ['text'] }
+      const ms = new MiniSearch(options)
+      ms.addAll(documents)
+      const snapshot = ms.toJSON()
+      const first = MiniSearch.loadJS(snapshot, options)
+      const second = await MiniSearch.loadJSAsync(snapshot, options)
+      const expected = second.search('vita')
+
+      first.add({ id: 4, text: 'Inferno' })
+
+      expect(second.search('vita')).toEqual(expected)
+    })
+
     it('raises an error if called without options', () => {
       const options = { fields: ['title', 'text'] }
       const ms = new MiniSearch(options)
