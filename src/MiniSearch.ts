@@ -1106,7 +1106,7 @@ export default class MiniSearch<T = any> {
 
     if (this.vacuumConditionsMet(conditions)) {
       const batchSize = options.batchSize || defaultVacuumOptions.batchSize
-      const batchWait = options.batchWait || defaultVacuumOptions.batchWait
+      const batchWait = options.batchWait == null ? defaultVacuumOptions.batchWait : options.batchWait
       let i = 1
 
       for (const [term, fieldsData] of this._index) {
@@ -1154,8 +1154,8 @@ export default class MiniSearch<T = any> {
     if (conditions == null) { return true }
 
     let { minDirtCount, minDirtFactor } = conditions
-    minDirtCount = minDirtCount || defaultAutoVacuumOptions.minDirtCount
-    minDirtFactor = minDirtFactor || defaultAutoVacuumOptions.minDirtFactor
+    minDirtCount = minDirtCount == null ? defaultAutoVacuumOptions.minDirtCount : minDirtCount
+    minDirtFactor = minDirtFactor == null ? defaultAutoVacuumOptions.minDirtFactor : minDirtFactor
 
     return this.dirtCount >= minDirtCount && this.dirtFactor >= minDirtFactor
   }

@@ -663,6 +663,51 @@ describe('MiniSearch', () => {
       await x
     })
 
+    it('honors minDirtFactor set to 0', async () => {
+      const ms = new MiniSearch({
+        fields: ['text'],
+        autoVacuum: { minDirtCount: 2, minDirtFactor: 0, batchSize: 1, batchWait: 10 }
+      })
+      for (let i = 1; i <= 30; i++) {
+        ms.add({ id: i, text: `Document ${i}` })
+      }
+
+      ms.discard(1)
+      expect(ms.isVacuuming).toEqual(false)
+
+      ms.discard(2)
+      expect(ms.isVacuuming).toEqual(true)
+      await ms._currentVacuum
+    })
+
+    it('honors minDirtCount set to 0', async () => {
+      const ms = new MiniSearch({
+        fields: ['text'],
+        autoVacuum: { minDirtCount: 0, minDirtFactor: 0.05, batchSize: 1, batchWait: 10 }
+      })
+      for (let i = 1; i <= 10; i++) {
+        ms.add({ id: i, text: `Document ${i}` })
+      }
+
+      ms.discard(1)
+      expect(ms.isVacuuming).toEqual(true)
+      await ms._currentVacuum
+    })
+
+    it('honors batchWait set to 0', async () => {
+      const ms = new MiniSearch({ fields: ['text'], autoVacuum: false })
+      ms.add({ id: 1, text: 'alpha beta' })
+      ms.discard(1)
+
+      const setTimeoutSpy = jest.spyOn(global, 'setTimeout')
+      try {
+        await ms.vacuum({ batchSize: 1, batchWait: 0 })
+        expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 0)
+      } finally {
+        setTimeoutSpy.mockRestore()
+      }
+    })
+
     it('vacuums until under the dirt thresholds when called multiple times', async () => {
       const minDirtCount = 2
       const ms = new MiniSearch({
