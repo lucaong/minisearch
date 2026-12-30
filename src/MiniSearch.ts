@@ -204,8 +204,10 @@ export type Options<T = any> = {
   idField?: string,
 
    /**
-    * Names of fields to store, so that search results would include them. By
-    * default none, so results would only contain the id field.
+    * Names of fields to store and include in search results. Defaults to none.
+    * Result properties (`id`, `score`, `terms`, `queryTerms`, `match`) take
+    * precedence over stored fields of the same name. Use
+    * {@link MiniSearch#getStoredFields} to access the original values.
     */
   storeFields?: string[],
 
@@ -1988,17 +1990,14 @@ export default class MiniSearch<T = any> {
     // prefix and fuzzy match)
     const quality = terms.length || 1
 
-    const result: SearchResult = {
+    return {
+      ...this._storedFields.get(docId),
       id: this._documentIds.get(docId),
       score: score * quality,
       terms: Object.keys(match),
       queryTerms: terms,
       match
     }
-
-    Object.assign(result, this._storedFields.get(docId))
-
-    return result
   }
 
   /**
