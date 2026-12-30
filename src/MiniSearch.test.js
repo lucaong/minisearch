@@ -1223,6 +1223,30 @@ describe('MiniSearch', () => {
       expect(results.map(({ category }) => category).sort()).toEqual(['fiction', 'poetry', undefined])
     })
 
+    it('keeps stored fields from changing the ranking or the result ID', () => {
+      const index = new MiniSearch({
+        fields: ['title'], idField: 'key', storeFields: ['id', 'score', 'title']
+      })
+      index.addAll([
+        { key: 1, id: 'a', title: 'blue', score: 100 },
+        { key: 2, id: 'b', title: 'blue sky', score: 0 }
+      ])
+
+      const results = index.search('blue sky')
+      expect(results.map(result => result.id)).toEqual([2, 1])
+      expect(results[0].score).toBeGreaterThan(0)
+      expect(results[0].title).toBe('blue sky')
+      expect(index.getStoredFields(2)).toEqual({ id: 'b', score: 0, title: 'blue sky' })
+    })
+
+    it('uses matched terms for suggestions even when a document stores terms', () => {
+      const index = new MiniSearch({ fields: ['title'], storeFields: ['terms'] })
+      index.add({ id: 1, title: 'sky', terms: 'conditions' })
+
+      expect(index.autoSuggest('sk')[0].suggestion).toBe('sky')
+      expect(index.getStoredFields(1).terms).toBe('conditions')
+    })
+
     it('returns empty array if there is no match', () => {
       const results = ms.search('paguro')
       expect(results).toEqual([])
