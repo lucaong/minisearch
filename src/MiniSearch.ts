@@ -2319,6 +2319,6 @@ const objectToNumericMapAsync = async <T>(object: { [key: string]: T }): Promise
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// This regular expression matches any Unicode space, newline, or punctuation
+// This regular expression matches any Unicode space, tab, newline, or punctuation
 // character
-const SPACE_OR_PUNCTUATION = /[\n\r\p{Z}\p{P}]+/u
+const SPACE_OR_PUNCTUATION = /[\n\r\t\p{Z}\p{P}]+/u

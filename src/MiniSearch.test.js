@@ -2187,6 +2187,30 @@ e forse del mio dir poco ti cale`
     })
   })
 
+  describe('default tokenizer', () => {
+    it.each(['\t', '\t\t', ' \t,\t\n'])('splits tab separators %j', (separator) => {
+      expect(MiniSearch.getDefault('tokenize')(`red${separator}blue`)).toEqual(['red', 'blue'])
+    })
+
+    it('indexes and removes words separated by tabs', () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      const document = { id: 1, text: 'red\tblue' }
+      ms.add(document)
+      expect(ms.search('blue').map(({ id }) => id)).toEqual([1])
+      expect(ms.search('red blue', { combineWith: 'AND' }).map(({ id }) => id)).toEqual([1])
+      ms.remove(document)
+      expect(ms.search('blue')).toEqual([])
+      expect(ms.termCount).toEqual(0)
+    })
+
+    it('searches for words separated by tabs in the query', () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      ms.addAll([{ id: 1, text: 'red blue' }, { id: 2, text: 'red' }])
+      expect(ms.search('red\tblue', { combineWith: 'AND' }).map(({ id }) => id)).toEqual([1])
+      expect(ms.search('\t')).toEqual([])
+    })
+  })
+
   describe('getDefault', () => {
     it('returns the default value of the given option', () => {
       expect(MiniSearch.getDefault('idField')).toEqual('id')
