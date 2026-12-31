@@ -1095,6 +1095,36 @@ describe('MiniSearch', () => {
   })
 
   describe('addAllAsync', () => {
+    it('keeps a snapshot of document references for the last partial chunk', async () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      const documents = [1, 2, 3].map(id => ({ id, text: 'hello' }))
+      const indexing = ms.addAllAsync(documents, { chunkSize: 2 })
+
+      documents.splice(0, 3, { id: 4, text: 'replacement' })
+      expect(ms.documentCount).toBe(0)
+      await indexing
+      expect(ms.documentCount).toBe(3)
+      expect(ms.has(3)).toBe(true)
+      expect(ms.has(4)).toBe(false)
+    })
+
+    it('rejects on a duplicate without indexing subsequent chunks', async () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      const documents = [1, 1, 2].map(id => ({ id, text: 'hello' }))
+
+      await expect(ms.addAllAsync(documents, { chunkSize: 1 })).rejects.toThrow(/duplicate/i)
+      expect(ms.documentCount).toBe(1)
+      expect(ms.has(2)).toBe(false)
+    })
+
+    it('defers indexing even when the entire input fits in one partial chunk', async () => {
+      const ms = new MiniSearch({ fields: ['text'] })
+      const indexing = ms.addAllAsync([{ id: 1, text: 'hello' }])
+      expect(ms.documentCount).toBe(0)
+      await indexing
+      expect(ms.has(1)).toBe(true)
+    })
+
     it('adds all the documents to the index', () => {
       const ms = new MiniSearch({ fields: ['text'] })
       const documents = [
