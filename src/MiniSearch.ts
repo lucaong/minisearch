@@ -801,25 +801,24 @@ export default class MiniSearch<T = any> {
    * @param options  Configuration options
    * @return A promise resolving to `undefined` when the indexing is done
    */
-  addAllAsync (documents: readonly T[], options: { chunkSize?: number } = {}): Promise<void> {
+  async addAllAsync (documents: readonly T[], options: { chunkSize?: number } = {}): Promise<void> {
     const { chunkSize = 10 } = options
-    const acc: { chunk: T[], promise: Promise<void> } = { chunk: [], promise: Promise.resolve() }
+    // Snapshot the references before yielding, but only prepare one chunk at a
+    // time. Building a promise chain up front retains all the pending chunks.
+    const snapshot = documents.slice()
+    await Promise.resolve()
 
-    const { chunk, promise } = documents.reduce(({ chunk, promise }, document: T, i: number) => {
-      chunk.push(document)
+    let chunk: T[] = []
+    for (let i = 0; i < snapshot.length; i++) {
+      if (!(i in snapshot)) continue
+      chunk.push(snapshot[i])
       if ((i + 1) % chunkSize === 0) {
-        return {
-          chunk: [],
-          promise: promise
-            .then(() => new Promise(resolve => setTimeout(resolve, 0)))
-            .then(() => this.addAll(chunk))
-        }
-      } else {
-        return { chunk, promise }
+        await new Promise(resolve => setTimeout(resolve, 0))
+        this.addAll(chunk)
+        chunk = []
       }
-    }, acc)
-
-    return promise.then(() => this.addAll(chunk))
+    }
+    this.addAll(chunk)
   }
 
   /**
