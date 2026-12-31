@@ -134,6 +134,22 @@ describe('SearchableMap', () => {
     })
   })
 
+  it('looks up, matches prefixes and deletes keys in a deep radix tree', () => {
+    const map = new SearchableMap()
+    const key = 'a'.repeat(12000)
+    // Each shorter prefix splits the first edge, adding one level.
+    for (let i = key.length; i > 0; i--) {
+      map.set(key.slice(0, i), i)
+    }
+
+    expect(map.get(key)).toBe(key.length)
+    expect(map.has(key + 'b')).toBe(false)
+    expect(map.atPrefix(key).get(key)).toBe(key.length)
+    map.delete(key)
+    expect(map.has(key)).toBe(false)
+    expect(map.get(key.slice(1))).toBe(key.length - 1)
+  })
+
   describe('get', () => {
     it('gets the value at key', () => {
       const key = 'foo'
