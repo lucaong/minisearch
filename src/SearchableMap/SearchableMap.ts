@@ -322,28 +322,30 @@ export default class SearchableMap<T = any> {
   }
 }
 
-const trackDown = <T = any>(tree: RadixTree<T> | undefined, key: string, path: Path<T> = []): [RadixTree<T> | undefined, Path<T>] => {
-  if (key.length === 0 || tree == null) { return [tree, path] }
-
-  for (const k of tree.keys()) {
-    if (k !== LEAF && key.startsWith(k)) {
-      path.push([tree, k]) // performance: update in place
-      return trackDown(tree.get(k)!, key.slice(k.length), path)
-    }
-  }
-
-  path.push([tree, key]) // performance: update in place
-  return trackDown(undefined, '', path)
+const trackDown = <T = any>(tree: RadixTree<T>, key: string): [RadixTree<T> | undefined, Path<T>] => {
+  const path: Path<T> = []
+  return [lookup(tree, key, path), path]
 }
 
-const lookup = <T = any>(tree: RadixTree<T>, key: string): RadixTree<T> | undefined => {
-  if (key.length === 0 || tree == null) { return tree }
-
-  for (const k of tree.keys()) {
-    if (k !== LEAF && key.startsWith(k)) {
-      return lookup(tree.get(k)!, key.slice(k.length))
+const lookup = <T = any>(tree: RadixTree<T>, key: string, path?: Path<T>): RadixTree<T> | undefined => {
+  // Traverse compressed edges without allocating a suffix or a stack frame
+  // per level. Only prefix views and deletion need the path.
+  outer: for (let pos = 0; pos < key.length;) {
+    for (const k of tree.keys()) {
+      if (k !== LEAF && key.startsWith(k, pos)) {
+        path?.push([tree, k])
+        tree = tree.get(k)!
+        pos += k.length
+        continue outer
+      }
     }
+
+    // atPrefix may end partway through an edge.
+    path?.push([tree, key.slice(pos)])
+    return undefined
   }
+
+  return tree
 }
 
 // Create a path in the radix tree for the given key, and returns the deepest
