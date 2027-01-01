@@ -377,6 +377,29 @@ describe('SearchableMap', () => {
     })
   })
 
+  describe('sequentialSetter', () => {
+    const buildBoth = (keys) => {
+      const expected = new SearchableMap()
+      const actual = new SearchableMap()
+      const setEntry = SearchableMap.sequentialSetter(actual)
+      keys.forEach((key, i) => {
+        expected.set(key, i)
+        setEntry(key, i)
+      })
+      return [Array.from(actual.entries()), Array.from(expected.entries())]
+    }
+
+    it('builds the same map as set, including the order, for keys in any order', () => {
+      const key = fc.stringOf(fc.constantFrom('a', 'b', '京', '都'), { maxLength: 6 })
+      fc.assert(fc.property(fc.array(key), (keys) => {
+        for (const order of [keys, [...keys].sort(), [...keys].sort().reverse()]) {
+          const [actual, expected] = buildBoth(order)
+          expect(actual).toEqual(expected)
+        }
+      }))
+    })
+  })
+
   describe('with generated test data', () => {
     it('adds and removes entries', () => {
       const arrayOfStrings = fc.array(fc.oneof(fc.unicodeString(), fc.string()), { maxLength: 70 })

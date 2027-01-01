@@ -1612,6 +1612,7 @@ export default class MiniSearch<T = any> {
       miniSearch._idToShortId.set(id, shortId)
     }
 
+    const setTerm = SearchableMap.sequentialSetter(miniSearch._index)
     for (const [term, data] of index) {
       const dataMap = new Map() as FieldTermData
 
@@ -1626,7 +1627,7 @@ export default class MiniSearch<T = any> {
         dataMap.set(parseInt(fieldId, 10), objectToNumericMap(indexEntry) as DocumentTermFreqs)
       }
 
-      miniSearch._index.set(term, dataMap)
+      setTerm(term, dataMap)
     }
 
     return miniSearch
@@ -1655,6 +1656,7 @@ export default class MiniSearch<T = any> {
     }
 
     let count = 0
+    const setTerm = SearchableMap.sequentialSetter(miniSearch._index)
     for (const [term, data] of index) {
       const dataMap = new Map() as FieldTermData
 
@@ -1670,7 +1672,7 @@ export default class MiniSearch<T = any> {
       }
 
       if (++count % 1000 === 0) await wait(0)
-      miniSearch._index.set(term, dataMap)
+      setTerm(term, dataMap)
     }
 
     return miniSearch

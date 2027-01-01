@@ -320,6 +320,31 @@ export default class SearchableMap<T = any> {
   static fromObject<T = any> (object: { [key: string]: T }) {
     return SearchableMap.from<T>(Object.entries(object))
   }
+
+  /**
+   * Returns a function that sets entries in the given map, like `map.set`, but
+   * starting from the deepest node shared with the previous key instead of the
+   * root. This is much faster when keys with a common prefix are contiguous, like
+   * in a serialized index. The map must not be changed in other ways meanwhile.
+   *
+   * @ignore
+   */
+  static sequentialSetter<T = any> (map: SearchableMap<T>): (key: string, value: T) => void {
+    const visited: VisitedNode<T>[] = [{ node: map._tree, depth: 0 }]
+    let previousKey = ''
+
+    return (key, value) => {
+      if (typeof key !== 'string') { throw new Error('key must be a string') }
+      let shared = 0
+      while (shared < key.length && key[shared] === previousKey[shared]) ++shared
+      while (last(visited).depth > shared) visited.pop()
+
+      const { node, depth } = last(visited)
+      map._size = undefined
+      createPath(node, key, visited, depth).set(LEAF, value)
+      previousKey = key
+    }
+  }
 }
 
 const trackDown = <T = any>(tree: RadixTree<T> | undefined, key: string, path: Path<T> = []): [RadixTree<T> | undefined, Path<T>] => {
@@ -349,10 +374,11 @@ const lookup = <T = any>(tree: RadixTree<T>, key: string): RadixTree<T> | undefi
 // Create a path in the radix tree for the given key, and returns the deepest
 // node. This function is in the hot path for indexing. It avoids unnecessary
 // string operations and recursion for performance.
-const createPath = <T = any>(node: RadixTree<T>, key: string): RadixTree<T> => {
+// When given, `visited` collects the nodes along the path.
+const createPath = <T = any>(node: RadixTree<T>, key: string, visited?: VisitedNode<T>[], start: number = 0): RadixTree<T> => {
   const keyLength = key.length
 
-  outer: for (let pos = 0; node && pos < keyLength;) {
+  outer: for (let pos = start; node && pos < keyLength;) {
     for (const k of node.keys()) {
       // Check whether this key is a candidate: the first characters must match.
       if (k !== LEAF && key[pos] === k[0]) {
@@ -377,6 +403,7 @@ const createPath = <T = any>(node: RadixTree<T>, key: string): RadixTree<T> => {
         }
 
         pos += offset
+        if (visited) { visited.push({ node, depth: pos }) }
         continue outer
       }
     }
@@ -384,11 +411,14 @@ const createPath = <T = any>(node: RadixTree<T>, key: string): RadixTree<T> => {
     // Create a final child node to contain the final suffix of the key.
     const child = new Map()
     node.set(key.slice(pos), child)
+    if (visited) { visited.push({ node: child, depth: keyLength }) }
     return child
   }
 
   return node
 }
+
+type VisitedNode<T> = { node: RadixTree<T>, depth: number }
 
 const remove = <T = any>(tree: RadixTree<T>, key: string): void => {
   const [node, path] = trackDown(tree, key)
